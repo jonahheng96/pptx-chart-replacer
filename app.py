@@ -1,12 +1,14 @@
 from flask import Flask, request, send_file
 from pptx import Presentation
 from pptx.util import Inches, Pt, Emu
-from pptx.enum.text import PP_ALIGN
+from pptx.dml.color import RGBColor
 import requests
 import io
 import os
 
 app = Flask(__name__)
+
+API_KEY = os.environ.get('API_KEY', 'changeme')
 
 @app.route('/health', methods=['GET'])
 def health():
@@ -14,6 +16,11 @@ def health():
 
 @app.route('/replace-charts', methods=['POST'])
 def replace_charts():
+    # Check API key
+    provided_key = request.headers.get('X-API-Key')
+    if provided_key != API_KEY:
+        return {'error': 'Unauthorized'}, 401
+
     # Get PPTX file from request
     if 'pptx' not in request.files:
         return {'error': 'Missing pptx file'}, 400
@@ -53,10 +60,6 @@ def replace_charts():
             sp_tree.remove(sp)
 
         # Set slide background to dark navy #1a1a2e
-        from pptx.dml.color import RGBColor
-        from pptx.oxml.ns import qn
-        from lxml import etree
-
         bg = slide.background
         fill = bg.fill
         fill.solid()
